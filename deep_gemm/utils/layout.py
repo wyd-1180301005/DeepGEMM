@@ -146,8 +146,8 @@ def transform_sf_into_required_layout(sf: torch.Tensor,
     gran = (recipe[0 if is_sfa else 1], recipe[2])
 
     should_skip_transform = (
-        (sf.dtype == torch.int and gran == (1, 128) and get_device_arch() == '100a')
-        or (sf.dtype == torch.int and gran == (128, 128) and get_device_arch() == '100a')
+        (sf.dtype == torch.int and gran == (1, 128) and get_device_arch() in ['100a','103a','103'])
+        or (sf.dtype == torch.int and gran == (128, 128) and get_device_arch() in ['100a','103a','103'])
     )
 
     if not should_skip_transform:
@@ -159,7 +159,7 @@ def transform_sf_into_required_layout(sf: torch.Tensor,
         raise NotImplemented
 
     # (FP32, 1, 128) on SM100: transform to (INT, 1, 128), TMA-aligned and MN-major
-    if sf.dtype == torch.float and gran == (1, 128) and get_device_arch() == '100a':
+    if sf.dtype == torch.float and gran == (1, 128) and get_device_arch() in ['100a','103a','103']:
         sf = get_col_major_tma_aligned_packed_tensor(sf)
         return check_sf_layout(sf, mn=mn, k=k, gran=(1, 128), num_groups=num_groups, tma_stride_check=True, type_check=torch.int)
 
@@ -168,7 +168,7 @@ def transform_sf_into_required_layout(sf: torch.Tensor,
         raise NotImplemented
 
     # (FP32, 128, 128) on SM100: transform to (INT, 1, 128), TMA-aligned and MN-major
-    if sf.dtype == torch.float and gran == (128, 128) and get_device_arch() == '100a':
+    if sf.dtype == torch.float and gran == (128, 128) and get_device_arch() in ['100a','103a','103']:
         sf = sf.index_select(-2, torch.arange(mn, device=sf.device) // 128)
         sf = get_col_major_tma_aligned_packed_tensor(sf)
         return check_sf_layout(sf, mn=mn, k=k, gran=(1, 128), num_groups=num_groups, tma_stride_check=True, type_check=torch.int)
